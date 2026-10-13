@@ -24,6 +24,16 @@ elseif strcmpi(solver,'ode23t')
     obj.solver_function = @(Fcn,T0,z0,options)ode23t(Fcn,T0,z0,options);    
 elseif strcmpi(solver,'ode23tb')
     obj.solver_function = @(Fcn,T0,z0,options)ode23tb(Fcn,T0,z0,options);          
+elseif strcmpi(solver,'seeq')
+    obj.solver_function = @(Fcn,T0,z0,options)seeq(Fcn,T0,z0,options);
+elseif strcmpi(solver,'seep')
+    obj.solver_function = @(Fcn,T0,z0,options)seep(Fcn,T0,z0,options);
+elseif strcmpi(solver,'seiq')
+    obj.solver_function = @(Fcn,T0,z0,options)seiq(Fcn,T0,z0,options);
+elseif strcmpi(solver,'seip')
+    obj.solver_function = @(Fcn,T0,z0,options)seip(Fcn,T0,z0,options);
+elseif strcmpi(solver,'gls')
+    obj.solver_function = @(Fcn,T0,z0,options)gls(Fcn,T0,z0,options);
 end
 
 end

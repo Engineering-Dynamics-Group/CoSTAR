@@ -11,8 +11,8 @@ if strcmpi(obj.predictor,'tangent') || obj.p_use_tangent
     if isfield(DYN.system,'first_integral') 
         Jg = full(obj.p_J0(1:end-1,:));         % Jg needs to have a defect = 1. Its null space can be computed by means of a SVD
         [~,S,V] = svd(Jg);                      % The column of V corresponding to the SV = 0 is a tangent vector
-        tol = max(size(Jg)) * eps(norm(Jg));    % The smallest SV is often not exactly zero, which is why we need the tolerance tol
-        adapt_tol = true;  counter = 0;         % tol above is the default tolerance used by the null or rank function
+        tol = 1e-6;                             % The smallest SV is often not exactly zero, which is why we need the tolerance tol
+        adapt_tol = true;  counter = 0;         % The default tol used by the null or rank function is max(size(Jg)) * eps(norm(Jg)), but this is (way) too low
         while adapt_tol
             counter = counter + 1;                      % counter is used to stop the while loop in the unlikely case that tol is in- and decreased alternately
             idx_null = find(diag(S) < tol);             % Find the indices of SV smaller than tol
@@ -21,8 +21,8 @@ if strcmpi(obj.predictor,'tangent') || obj.p_use_tangent
             elseif  defect == 0;  tol = 10*tol;         % Increase the tolerance if there is no SV = 0
             elseif  defect > 1;   tol = tol/10;         % Decrease the tolerance if there are too many SV = 0
             end
-            if counter > 10;        error('Computation of tangent via SVD of Jacobian Jg not possible, too many iterations for adapting the tolerance. Please check the Jacobian.')
-            elseif tol >= 1e-5;     error('Computation of tangent via SVD of Jacobian Jg not possible, since the null space seems to be empty (tolerance for singular value is >= 1e-6)!');
+            if counter > 11;        error('Computation of tangent via SVD of Jacobian Jg not possible, too many iterations for adapting the tolerance. Please check the Jacobian.')
+            elseif tol >= 1e-2;     error('Computation of tangent via SVD of Jacobian Jg not possible, since the null space seems to be empty (tolerance for singular value is >= 1e-3)!');
             elseif tol <= eps/10;   error('Computation of tangent via SVD of Jacobian Jg not possible, since dimension of the null space seems to be > 1 (tolerance for singular value is <= eps)!');
             end
         end

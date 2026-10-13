@@ -600,4 +600,59 @@ Cherry pick from commit fdb3bda (bugfixes) on bugfix branch:
     --> Improved figure window behaviour during live plots
     --> Small improvements for check_costar and check_tutorials
 
-For details, see Version_log_v3.2.x.txt.
+For details, see Version_Log_v3.2.x.txt.
+
+
+
+--------------------------------------------
+-------------- v3.2.0.ConSys.7 -------------
+--------------------------------------------
+
+Cherry pick from commit 5fc244f to version v3.2.4 (feature/Jacobian branch):
+    --> The Jacobian df/dz of the right-hand side of the system can now be supplied by the user for equilibrium and periodic solutions.
+    --> If it is not supplied, df/dz is approximated by means of central finite differences within the new function drhs_dz.
+
+For details, see Version_Log_v3.2.x.txt.
+
+
+----------  
+
+Added symplectic integrators for PS SHM.
+
+    @AM_PS_SHM:
+        - getIV:
+            --> Added variable defining the symplectic integrators (line 22)
+            --> The time evaluation points are explicitly defined for symplectic integrators (lines 39 - 44)
+            --> The correct Z-values are extracted if a symplectic integrator was used (lines 48 and 49)
+        - s_help_opt_approx_method_PS_SHM:
+            --> Updated the description of the field 'solver' (lines 15 - 17)
+        - s_PS_SHM_gatekeeper:
+            --> Added 'seeq', 'seep', 'seiq', 'seip' and 'gls' to the allowed solvers (line 27)
+
+    Functions:
+        --> Added the following functions:
+                - seeq      - seep      - seiq      - seip      - gls
+        - setSolver:
+            --> Added setting of SEEQ, SEEP, SEIQ, SEIP and GLS solver (lines 27 - 36)
+
+    RHS:
+        - math_pendulum_Jac:
+            --> Completely added
+
+    test:
+        - test_FDM_PS_pendulum:
+            --> Added Jacobian of the RHS to the options (lines 20 and 30)
+        - test_SHM_PS_pendulum:
+            --> Added Jacobian of the RHS to the options (lines 20 and 28)
+            --> Changed solver to 'gls' (line 32)
+
+----------  
+
+@Continuation:
+    - direction_vector:
+        --> The default tolerance was set to 1e-6, comments adapted (lines 14 and 15)
+        --> If-conditions and error messages adapted (lines 24 and 25)
+
+@DynamicalSystem:
+    - s_DYN_gatekeeper:
+        --> Corrected the check of the field 'first_integral' - system.rhs was checked previously) (line 51) 

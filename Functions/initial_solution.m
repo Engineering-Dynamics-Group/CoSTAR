@@ -26,7 +26,9 @@ if isfield(DYN.system,'first_integral')
     newtonOpts = optimoptions(newtonOpts,'Algorithm','levenberg-marquardt');
 end
 
-if strcmpi(DYN.approx_method,'shooting')
+if strcmpi(DYN.sol_type,'equilibrium')
+    newtonOpts.SpecifyObjectiveGradient = true;
+elseif strcmpi(DYN.approx_method,'shooting')
     newtonOpts.MaxIter = 50;
     newtonOpts.SpecifyObjectiveGradient = true;                         % newtonOpts.CheckGradients = true; can be used to automatically check the Jacobian matrix -> Since R2023b: checkGradients is recommended
 elseif strcmpi(DYN.approx_method,'finite-difference')                   % Special corrector function due to specification of Jacobian matrix

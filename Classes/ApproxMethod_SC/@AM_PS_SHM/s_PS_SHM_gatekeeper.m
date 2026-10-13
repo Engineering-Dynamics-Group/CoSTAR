@@ -24,7 +24,7 @@ GC.speak;
 
 % Check the optional fields now
 %%%%%%%%%%%%%%%%%%%%
-solver_allowed_fieldvalues = {'ode45','ode78','ode89','ode23','ode113','ode15s','ode23s','ode23t','ode23tb'};
+solver_allowed_fieldvalues = {'ode45','ode78','ode89','ode23','ode113','ode15s','ode23s','ode23t','ode23tb','seeq','seep','seiq','seip','gls'};
 if isfield(opt_approx_method,'solver')
     GC.check_data(opt_approx_method.solver,'opt_approx_method.solver','char',[],solver_allowed_fieldvalues); 
 end

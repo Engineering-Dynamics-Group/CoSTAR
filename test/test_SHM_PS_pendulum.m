@@ -16,7 +16,8 @@ mu_limit = [I_0, I_end];                        % Limits of continuation
 param = {g,l,D,mu_limit(1)};                    % Parameter array
 active_parameter = 4;                           % Defines where the continuation parameter is located within param
 
-Fcn = @(t,z,param) math_pendulum(t,z,param);    % Right-hand-side of ODE
+Fcn = @(t,z,param) math_pendulum(t,z,param);                            % Right-hand-side of ODE
+dFcn_dz = @(t,z,param) math_pendulum_Jac(t,z,param);                    % Jacobian of Fcn
 I = @(z,param) 1/2.*z(2,:).^2 + param{1}/param{2}.*(1 - cos(z(1,:)));   % First integral of Fcn
 
 auto_freq = sqrt(g/l);                          % Start value for autonomous frequency
@@ -24,11 +25,11 @@ ic = [0.1; 0.1];                                % Initial point in state space
 
 
 %% Properties
-options.system  = costaropts('order',1,'dim',2,'rhs',Fcn,'param',param,'first_integral',I,'info','Continuation of Mathematical Pendulum');   % Properties of the system
+options.system  = costaropts('order',1,'dim',2,'rhs',Fcn,'jacobian',dFcn_dz,'param',param,'first_integral',I,'info','Continuation of Mathematical Pendulum');
 options.opt_sol = costaropts('cont','on','stability','off','sol_type','periodic','approx_method','shooting', ...            % Properties of the solution
                              'auto_freq',auto_freq,'act_param',active_parameter,'display','full');                          % Properties of the solution
 options.opt_init = costaropts('ic',ic);                                                                                     % Property for initial solution
-options.opt_approx_method = costaropts('solver','ode45','n_shoot',5,'phase_condition','integral');                          % Properties of approximation method
+options.opt_approx_method = costaropts('solver','gls','n_shoot',5,'phase_condition','integral');                            % Properties of approximation method
 options.opt_cont = costaropts('mu_limit',mu_limit,'step_control','on','step_width',0.3,'predictor','tangent');              % Properties for continuation
 
 % Step control options

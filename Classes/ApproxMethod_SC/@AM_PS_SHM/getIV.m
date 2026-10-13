@@ -16,6 +16,10 @@ function obj = getIV(obj,DYN)
     n_auto = DYN.n_auto;                % Number of autonomous frequencies
     n_shoot = obj.n_shoot;              % Number of shooting points
     n_time = obj.n_time;                % Number of time evaluation points in each shooting interval for the integral phase condition
+
+    odeOpts = obj.odeOpts;              % Set the Jacobian for the ODE solver
+    odeOpts = odeset(odeOpts,'Jacobian',@(t,z) DYN.jacobian(t,z,param));
+    symplectic_solvers = {'seeq','seep','seiq','seip','gls'};
     
 
     if numel(s0) == dim*n_shoot         % The complete method solution vector is already supplied
@@ -31,11 +35,19 @@ function obj = getIV(obj,DYN)
         elseif n_auto == 1
             T = 2*pi/DYN.auto_freq;                         % Periodic time
         end
-        T_int = linspace(0,T*(1-1/n_shoot),n_shoot);        % Time vector of shooting points
 
-        [~,Z] = obj.solver_function(@(t,z) Fcn(t,z,param), T_int, s0, obj.odeOpts);     % Integration to get required shooting points
+        if any(strcmpi(obj.solver,symplectic_solvers))
+            n_t = (100-mod(100,n_shoot)) * (n_shoot-1)/n_shoot;     % The symplectic solvers do not have a step control, so we explicitly define the time evaluation points
+            T_int = linspace(0,T*(1-1/n_shoot),n_t+1);              % Setting up T_int this way assures that there are time values exactly at the sought shooting points
+        else
+            T_int = linspace(0,T*(1-1/n_shoot),n_shoot);    % Time vector of shooting points
+        end
 
-        if n_shoot == 2                                     % In this case, t is a [1x2] vector and is therefore interpreted as [t_start, t_end] by the solver
+        [~,Z] = obj.solver_function(@(t,z) Fcn(t,z,param), T_int, s0, odeOpts);     % Integration to get required shooting points
+
+        if any(strcmpi(obj.solver,symplectic_solvers))
+            Z = Z(1:n_t/(n_shoot-1):end,:);                 % Get the shooting points from Z - they are located exactly at T_int(1:n_t/(n_shoot-1):end)
+        elseif n_shoot == 2                                 % In this case, t is a [1x2] vector and is therefore interpreted as [t_start, t_end] by the ODE solver
             Z = Z([1,end],:);                               % Thus, Z stores the values at all computed time points, but we only need the Z values at t
         end
 
@@ -73,7 +85,7 @@ function obj = getIV(obj,DYN)
 
             % Integration
             for k = 1:n_shoot
-                [~,Z] = obj.solver_function(@(t,z) Fcn(t,z,param), linspace(T0_int(k,1),T0_int(k,2),n_time+1), x0_mat(:,k), obj.odeOpts);
+                [~,Z] = obj.solver_function(@(t,z) Fcn(t,z,param), linspace(T0_int(k,1),T0_int(k,2),n_time+1), x0_mat(:,k), odeOpts);
                 Z0(:,:,k) = Z(1:end-1,:).';                             % Save the trajectory (not Z(t_end) because t_end already belongs to the next interval)
             end
 
