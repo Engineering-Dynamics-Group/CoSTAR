@@ -1,20 +1,23 @@
 % Time grids for the integral poincare phase condition
 % This function is a method of subclass AM_QPS_SHM.
 % Generates time grids for the individual shooting intervals and evaluates
-% the fixed reference gradient at corresponding normalized time positions.
+% the given fixed reference gradient at corresponding normalized time 
+% positions.
 %
 %@obj:      ApproximationMethod subclass object
 %@T:        Current integration period
 %@Ik_phase: Cell array of physical time grids
 %@tau_phase:Cell array of normalized time grids
-%@F1_phase: Cell array of reference gradients (optional output)
+%@F1_phase: Cell array of reference gradients for the second phase (optional output)
+%@F2_phase: Cell array of reference gradients for the first phase (optional output)
 %
-function [Ik_phase,tau_phase,F1_phase] = getPhaseGrids(obj,T)
+function [Ik_phase,tau_phase,F1_phase,F2_phase] = getPhaseGrids(obj,T)
 
-tau = linspace(0,1,obj.reso_phase);                                        % Normalized time grid for phase quadrature
+tau = linspace(0,1,obj.reso_phase);                                         % Normalized time grid for phase quadrature
 Ik_phase = cell(1,obj.n_shoot);
 tau_phase = cell(1,obj.n_shoot);
-F1_phase = cell(1,obj.n_shoot);
+F1_phase = cell(1,obj.n_shoot);                                             % Derivatives w.r.t. \theta_2
+F2_phase = cell(1,obj.n_shoot);                                             % Derivatives w.r.t. \theta_1
 
 for i = 1:obj.n_shoot
     bounds = [(i-1)/obj.n_shoot,i/obj.n_shoot];                             % Set normalized start and end point of the i-th shooting interval 
@@ -53,5 +56,19 @@ for i = 1:obj.n_shoot
     F1_mat = reshape(F1,size(F1,1),[]);                                     % Reshape the gradients of the reference solution for later interpolation
     F1_interpolated = interp1(tau_ref,F1_mat,tau_i,'linear');               % Interpolate every column from tau_ref to tau_i
     F1_phase{i} = reshape(F1_interpolated,[numel(tau_i),obj.n_char,obj.n]); % Restore the dimensions that represent [evaluation times, characteristics, state components]
+
+    if nargout >= 4
+        % Repeat the same procedure as for F1_phase
+        if ~isempty(obj.phase_reference) && isfield(obj.phase_reference,'gradient_theta1')
+            F2 = ref.gradient_theta1{source};
+            tau_ref2 = ref.tau{source};
+        else
+            F2 = obj.Y_old{1,4};                                          % Legacy autonomous phase reference
+            tau_ref2 = linspace(0,1,size(F2,1));
+        end
+        F2_mat = reshape(F2,size(F2,1),[]);
+        F2_interpolated = interp1(tau_ref2,F2_mat,tau_i,'linear');
+        F2_phase{i} = reshape(F2_interpolated,[numel(tau_i),obj.n_char,obj.n]);
+    end
 end
 end

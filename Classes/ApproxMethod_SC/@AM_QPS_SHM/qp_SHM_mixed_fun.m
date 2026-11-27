@@ -118,7 +118,8 @@ if nargout < 2
 
     f(boundary_rows) = boundaryResidual(:);
 
-    f(end+1,1) = obj.poincare_int_multiple(F_phase,F1_phase,Omega,Ik_phase);
+    %% Append phase conditions
+    f(end+1,1) = obj.poincare_int_multiple(F_phase,F1_phase,Omega,Ik_phase);    % Appends the phase condition to the vector f
 
     return
 end
@@ -163,7 +164,7 @@ end
 % Z_end(:, :, :) = Z_SubEnd(:, end, :, :);
 Z_end = reshape(Z_SubEnd(:,end,:,:),[dim,n_char,dim+1]);
 
-finPhases = mod(obj.phi(2, :) + T*Omega(2), 2*pi);            % Calculate the mapped final phase of each characteristic.
+finPhases = mod(obj.phi(2, :) + T*Omega(2), 2*pi);                          % Calculate the mapped final phase of each characteristic.
 
 [finPhasesSorted, sortindex] = sort(finPhases);                             % Sort the end phases and get index vector to reorder the states accordingly
 inverseSortindex(sortindex) = 1:numel(sortindex);                           % Get the inverse of the sorting index for later use
@@ -185,7 +186,7 @@ Z_endReshaped = reshape(Z_endDiagMatr, [dim, n_char, dim*n_char+1]);            
 Z_endSorted = reshape(Z_endReshaped(:, sortindex, :), [dim*n_char, dim*n_char+1]);  % and reorder it to match the end phases.
 
 %% periodic boundary conditions
-x_values = [obj.phi(2, :), 2*pi];                                    % Append 2*pi
+x_values = [obj.phi(2, :), 2*pi];                                           % Append 2*pi
 y_values = [Z0Vec, Z0Vec(:, 1)];                                            % Append first value
 
 spline = csape(x_values, y_values, 'periodic');
@@ -268,8 +269,8 @@ for i_shoot = 1:n_shoot
 end
 J = [J,sparse(n_state,1);sparse(dP),0];
 
-f(end+1,1) = obj.poincare_int_multiple( ...
-    F_phase,F1_phase,Omega,Ik_phase);
+%% Append phase conditions
+f(end+1,1) = obj.poincare_int_multiple(F_phase,F1_phase,Omega,Ik_phase);    % Appends the phase condition to the vector f
 
 % Differentiate the complete residual at fixed reference data, including
 % phase remapping and any frequency dependence of the ODE wrapper.

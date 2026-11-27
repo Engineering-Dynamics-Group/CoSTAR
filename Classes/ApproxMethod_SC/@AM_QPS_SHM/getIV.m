@@ -13,12 +13,9 @@ function obj = getIV(obj,DYN)
 %% Initialization
 obj.mu0 = DYN.param{DYN.act_param};                                                             % Set obj.mu0 to active parameter in DYN.param
 mu0 = obj.mu0;                                                                                  % Get mu0
-reso = obj.reso_phase;                                                                          % Get resolution of solution
 dim = DYN.dim;                                                                                  % Get dimension of state-space
 n_char = obj.n_char;                                                                            % Get number of characteristics
 n_shoot = obj.n_shoot;                                                                          % Get number of shooting points
-F1 = zeros(reso,n_char,dim);                                                                    % Initialize F1 and F2 for derivative of reference solution
-F2 = zeros(reso,n_char,dim);
 
 
 %% If user supplied initial value
@@ -72,7 +69,6 @@ if isfield(DYN.opt_init,'iv')
     
     end
 
-    Xchar = linspace(0,2*pi*(1-1/n_char),n_char);
     obj.Ik = [0,T];
 
     
@@ -112,7 +108,6 @@ else
 
     end
 
-    Xchar = linspace(0,2*pi*(1-1/n_char),n_char);
     obj.Ik = [0,T];
 
 
@@ -144,8 +139,7 @@ FW = @(t,z)obj.FcnWrapperODE2(t,z,@(t,z)DYN.rhs(t,z,param),PHI_s);  % Function w
 
 
 %% Construct initial guess for all shooting nodes (if n_shoot > 1)
-%% As of now, the multiple shooting method is only defined for the non-autonomous case!
- if n_shoot > 1 && (DYN.n_auto==0 || DYN.n_auto==1)
+ if n_shoot > 1
         Z_C0 = reshape(IV_boundary,[dim,n_char]);                           % Shape the initial value on the boundary back into a matrix
     
         Z0 = obj.initializeShootingNodes(Z_C0,FW,T);                        % Construct the additional IVs for the multiple shooting method
@@ -175,22 +169,16 @@ elseif DYN.n_auto==1
     obj = obj.updatePhaseReference(Z0_nodes,Omega,param,DYN);             % Integrate each reference segment from its own node
 
 elseif DYN.n_auto==2
-
-    obj.iv = [IV_boundary;Omega(1,1);Omega(1,2)];                                                        % Append obj.iv with autonomous frequencies
-    T_char = linspace(0,2*pi/Omega(1,1),reso);                                                  % Integration time for characteristics
-
-    % Get reference solution for phase-conditions
-
-    [~,V] = obj.solver_function(FW,T_char,IV_boundary,obj.odeOpts);                                      % Integrate along characteristics to be able to calculate gradient
-    W = permute(reshape(V,[reso,dim,n_char]),[1,3,2]);                                          % Reshape solution
-
-    for j = 1:DYN.dim
-        [F2(:,:,j),F1(:,:,j)] = gradient(W(:,:,j),PHI(2,2),Xchar(1,2));                         % Calculate derivatives
-    end
-    obj.Y_old{1,1} = Xchar;                                                                     % Save integration interval
-    obj.Y_old{1,2} = W;                                                                         % Save reference solution
-    obj.Y_old{1,3} = F1;                                                                        % Save derivative of reference solution with respect to theta1
-    obj.Y_old{1,4} = F2;                                                                        % Save derivative of reference solution with respect to theta2
+    % Append both autonomous frequencies
+    if n_shoot > 1
+        obj.iv = [Z0(:);Omega(1,1);Omega(1,2)];
+    else
+        obj.iv = [IV_boundary;Omega(1,1);Omega(1,2)];
+    end                   
+    
+    % Get reference solution for both phase conditions
+    Z0_nodes = reshape(obj.iv(1:end-2),[dim,n_shoot,n_char]);
+    obj = obj.updatePhaseReference(Z0_nodes,Omega,param,DYN);
 
 end
 
